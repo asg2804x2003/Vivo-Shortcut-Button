@@ -43,12 +43,13 @@ object Torch {
         }
     }
 
-    fun toggle(ctx: Context): String {
+    /** Returns an error message, or null on success. */
+    fun toggle(ctx: Context): String? {
         val id = cameraId ?: return "No flashlight found"
         val cm = ctx.getSystemService(CameraManager::class.java)
         val target = !isOn
         cm.setTorchMode(id, target)
         isOn = target
-        return if (target) "Flashlight on" else "Flashlight off"
+        return null
     }
 }

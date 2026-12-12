@@ -8,7 +8,10 @@ object Prefs {
     const val STAY = "stay_listening"
     const val LAUNCHER_LISTENS = "launcher_listens"
     const val VIBRATE = "vibrate"
-    const val HINTS = "show_hints"
+    const val KEY_LISTENS = "key_listens"
+    const val KEY_PRESSES = "key_presses"
+    private const val BUTTON_KEY = "button_key"
+    private const val DEFAULTS_V2 = "defaults_v2"
     const val STRICTNESS = "draw_strictness"
     private const val SETUP_SEEN = "setup_seen"
     private const val DEFAULTS = "defaults_done"
@@ -28,6 +31,14 @@ object Prefs {
     /** A sensible starting set; everything can be changed in settings. */
     fun ensureDefaults(c: Context) {
         val p = sp(c)
+        if (!p.getBoolean(DEFAULTS_V2, false)) {
+            // Added in v2: pressing the shortcut button again while listening.
+            val e = p.edit().putBoolean(DEFAULTS_V2, true)
+            if (!p.contains("a_${Trigger.BUTTON_AGAIN.name}")) {
+                e.putString("a_${Trigger.BUTTON_AGAIN.name}", ActionSpec(ActionType.FLASHLIGHT).encode())
+            }
+            e.apply()
+        }
         if (p.getBoolean(DEFAULTS, false)) return
         val e = p.edit().putBoolean(DEFAULTS, true)
         fun d(t: Trigger, a: ActionType) = e.putString("a_${t.name}", ActionSpec(a).encode())
@@ -51,7 +62,26 @@ object Prefs {
     fun stayListening(c: Context) = bool(c, STAY, false)
     fun launcherListens(c: Context) = bool(c, LAUNCHER_LISTENS, true)
     fun vibrate(c: Context) = bool(c, VIBRATE, true)
-    fun showHints(c: Context) = bool(c, HINTS, true)
+    fun keyListens(c: Context) = bool(c, KEY_LISTENS, true)
+    fun keyPresses(c: Context) = int(c, KEY_PRESSES, 2)
+
+    /** The shortcut button's key as seen by the accessibility service, or null. */
+    fun buttonKey(c: Context): Pair<Int, Int>? {
+        val v = sp(c).getString(BUTTON_KEY, null) ?: return null
+        val parts = v.split(':')
+        return parts.getOrNull(0)?.toIntOrNull()?.let { it to (parts.getOrNull(1)?.toIntOrNull() ?: 0) }
+    }
+
+    fun setButtonKey(c: Context, keyCode: Int, scanCode: Int) =
+        sp(c).edit().putString(BUTTON_KEY, "$keyCode:$scanCode").apply()
+
+    fun clearButtonKey(c: Context) = sp(c).edit().remove(BUTTON_KEY).apply()
+
+    fun isButtonKey(c: Context, keyCode: Int, scanCode: Int): Boolean {
+        val (k, s) = buttonKey(c) ?: return false
+        // Unknown keycodes (0) are told apart by their hardware scan code.
+        return if (k == 0) scanCode == s && s != 0 else keyCode == k
+    }
     fun strictness(c: Context) = int(c, STRICTNESS, 1)
     fun drawThreshold(c: Context) = when (strictness(c)) {
         0 -> 1.5

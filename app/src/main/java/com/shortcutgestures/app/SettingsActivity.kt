@@ -67,8 +67,9 @@ class SettingsActivity : AppCompatActivity() {
             "1. Open phone Settings and search for “Shortcut button” (or “Quick button”).\n" +
                 "2. Pick the press you want (e.g. Press and hold or Double press) → Open app → " +
                 "“Shortcut Gestures”. If it offers app functions/shortcuts, choose “Gesture listener”.\n" +
-                "3. Press the button: a dark “Listening…” screen appears for a few seconds. " +
-                "Do a gesture and its action runs.\n\n" +
+                "3. Press the button: a small glowing orb appears for a few seconds. " +
+                "Do a gesture anywhere on the screen and its action runs. Press the button " +
+                "again while the orb glows for the “Press the shortcut button again” action.\n\n" +
                 "Also available: a “Gesture listener” Quick Settings tile, and long-pressing the app icon."
         )
         button("Try the listener now") {
@@ -86,6 +87,35 @@ class SettingsActivity : AppCompatActivity() {
             "Do Not Disturb access: " + if (dnd) "granted" else "not granted",
             "Needed for “Toggle Do Not Disturb” and switching to silent mode."
         ) { startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) }
+
+        header("Lock screen (experimental)")
+        paragraph(
+            "On the lock screen vivo asks you to unlock before it opens any app. If your phone " +
+                "lets apps see the shortcut button, Shortcut Gestures can notice the press itself " +
+                "and show the orb on top of the lock screen. Needs the accessibility service."
+        )
+        val key = Prefs.buttonKey(this)
+        row(
+            "Detect the shortcut button",
+            if (key == null) "Not detected yet – tap, then press the shortcut button once"
+            else "Detected (key ${key.first}, scan ${key.second}). Tap to detect again."
+        ) { learnButton() }
+        if (key != null) {
+            switchRow("Listen when the button is pressed on the lock screen", Prefs.KEY_LISTENS, Prefs.keyListens(this))
+            row(
+                "Lock-screen start",
+                if (Prefs.keyPresses(this) == 2) "Double press (match your vivo setting)" else "Single press"
+            ) {
+                MaterialAlertDialogBuilder(this)
+                    .setTitle("Start listening on")
+                    .setItems(arrayOf("Single press", "Double press")) { _, i ->
+                        Prefs.setInt(this, Prefs.KEY_PRESSES, i + 1); rebuild()
+                    }.show()
+            }
+            row("Forget detected button", "Stop using it") {
+                Prefs.clearButtonKey(this); rebuild()
+            }
+        }
 
         header("Gestures while listening")
         for (t in Trigger.entries) {
@@ -127,7 +157,6 @@ class SettingsActivity : AppCompatActivity() {
         switchRow("App icon / shortcut button opens the listener", Prefs.LAUNCHER_LISTENS, Prefs.launcherListens(this))
         switchRow("Keep listening after an action", Prefs.STAY, Prefs.stayListening(this))
         switchRow("Vibrate when a gesture is detected", Prefs.VIBRATE, Prefs.vibrate(this))
-        switchRow("Show assigned gestures on the listening screen", Prefs.HINTS, Prefs.showHints(this))
     }
 
     // ---- action picking ---------------------------------------------------------------
@@ -268,6 +297,59 @@ class SettingsActivity : AppCompatActivity() {
                 }
             }
             .show()
+    }
+
+    // ---- shortcut button detection ----------------------------------------------------
+
+    private fun learnButton() {
+        val svc = GlobalActionService.instance
+        if (svc == null || !isA11yOn()) {
+            MaterialAlertDialogBuilder(this)
+                .setTitle("Accessibility service needed")
+                .setMessage(
+                    "Turn on the Shortcut Gestures accessibility service first, then come back " +
+                        "and tap “Detect the shortcut button” again. If the service was already on, " +
+                        "turn it off and on once so it can see hardware buttons."
+                )
+                .setPositiveButton("Open settings") { _, _ ->
+                    startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                }
+                .setNegativeButton("Cancel", null)
+                .show()
+            return
+        }
+        val handler = android.os.Handler(mainLooper)
+        val waiting = MaterialAlertDialogBuilder(this)
+            .setTitle("Press the shortcut button once")
+            .setMessage("Waiting for the button… (10 seconds)\n\nIf vivo opens something, just come back here.")
+            .setNegativeButton("Cancel") { _, _ -> svc.learnKey(null) }
+            .setCancelable(false)
+            .show()
+        val timeout = Runnable {
+            svc.learnKey(null)
+            if (waiting.isShowing) waiting.dismiss()
+            if (!isFinishing) {
+                MaterialAlertDialogBuilder(this)
+                    .setTitle("Button not seen")
+                    .setMessage(
+                        "The app couldn't see the shortcut button. vivo probably keeps it to itself, " +
+                            "so the lock-screen listener can't work on this phone. Everything else " +
+                            "still works after unlocking."
+                    )
+                    .setPositiveButton("OK", null)
+                    .show()
+            }
+        }
+        handler.postDelayed(timeout, 10_000)
+        svc.learnKey { code, scan ->
+            handler.removeCallbacks(timeout)
+            if (waiting.isShowing) waiting.dismiss()
+            Prefs.setButtonKey(this, code, scan)
+            rebuild()
+            Toast.makeText(
+                this, "Found it (key $code, scan $scan). Try it on the lock screen.", Toast.LENGTH_LONG
+            ).show()
+        }
     }
 
     // ---- helpers -----------------------------------------------------------------------

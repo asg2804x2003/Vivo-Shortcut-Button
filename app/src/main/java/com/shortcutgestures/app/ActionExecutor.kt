@@ -103,10 +103,11 @@ object ActionExecutor {
         return null
     }
 
-    private fun media(am: AudioManager, code: Int, msg: String): String {
+    @Suppress("UNUSED_PARAMETER")
+    private fun media(am: AudioManager, code: Int, msg: String): String? {
         am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, code))
         am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, code))
-        return msg
+        return null
     }
 
     private fun ringer(ctx: Context, am: AudioManager, mode: Int): String {

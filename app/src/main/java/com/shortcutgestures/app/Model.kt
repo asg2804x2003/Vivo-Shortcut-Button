@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 
 /** Gestures the listening screen understands out of the box. */
 enum class Trigger(val label: String) {
+    BUTTON_AGAIN("Press the shortcut button again"),
     SINGLE_TAP("Single tap"),
     DOUBLE_TAP("Double tap"),
     TRIPLE_TAP("Triple tap"),

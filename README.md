@@ -2,7 +2,8 @@
 
 An Android app that turns the vivo X300 Pro **shortcut button** into a gesture launcher.
 
-Press the button → a dark **"Listening…"** screen appears for a few seconds → do a gesture → its action runs.
+Press the button → a small glowing orb appears for a few seconds → do a gesture anywhere on the screen → its action runs.
+Press the shortcut button again while the orb glows for a separate action (flashlight by default).
 
 ## Gestures
 
@@ -44,19 +45,22 @@ secrets `SIGNING_KEYSTORE_BASE64` (a base64 PKCS12 keystore with alias `sideload
    → **Open app** → **Shortcut Gestures**
    (or, if offered, the app function **Gesture listener**).
 3. Press the button and do a gesture. Change what each gesture does in the app's settings
-   (the ⚙ on the listening screen).
+   (long-press the app icon → Settings).
 
 ### Optional permissions
 
 - **Accessibility service**: only for the ★ actions. On Android 13+ the switch can be greyed out
   for sideloaded apps: open *App info → ⋮ → Allow restricted settings*, then try again.
 - **Do Not Disturb access**: for the DND toggle and silent mode.
+- **Lock screen (experimental)**: vivo asks you to unlock before it opens any app. In settings,
+  "Detect the shortcut button" checks whether the phone lets apps see the button. If it does,
+  the orb can appear on top of the lock screen without unlocking.
 - If vivo closes the app in the background, set its battery usage to *Unrestricted*.
 
 ## Project layout
 
 - `app/src/main/java/com/shortcutgestures/app/`
-  - `ListenerActivity.kt`: the listening screen
+  - `ListenerSession.kt`, `OrbView.kt`, `ListenerActivity.kt`: the listening orb
   - `TouchCaptureView.kt`, `MotionDetector.kt`, `DrawnGestures.kt`: gesture detection
   - `ActionExecutor.kt`: performs actions
   - `SettingsActivity.kt`, `RecordGestureActivity.kt`: configuration UI
