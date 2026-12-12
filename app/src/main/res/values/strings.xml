@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">Shortcut Gestures</string>
+    <string name="listener_label">Gesture listener</string>
+    <string name="sc_listen_short">Gesture listener</string>
+    <string name="sc_listen_long">Start gesture listener</string>
+    <string name="sc_settings_short">Settings</string>
+    <string name="sc_settings_long">Shortcut Gestures settings</string>
+    <string name="tile_label">Gesture listener</string>
+    <string name="a11y_label">Shortcut Gestures actions</string>
+    <string name="a11y_desc">Lets Shortcut Gestures take screenshots, lock the screen and open notifications / quick settings / recent apps when you choose those actions. It does not read anything on your screen.</string>
+</resources>
